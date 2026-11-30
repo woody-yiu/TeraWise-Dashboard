@@ -17,6 +17,7 @@ from firebase_admin import credentials
 from firebase_admin import firestore
 import requests
 from new_noble_notification import build_plan, format_plan, load_positions, sync_positions
+from revenue_deadline import DEADLINE_TIME, TAIPEI, is_revenue_deadline, scheduled_slot_allowed, supplement_revenue
 
 # Explicit strategy semantics and a shared, public-only cache state.
 SIGNAL_RULES_VERSION = "strategy03b_current_rules_legacy_fill_v1"
@@ -177,7 +178,6 @@ warnings.filterwarnings('ignore')
 
 # 1. Login
 token = os.environ.get("FINLAB_TOKEN", "97Y21Yf07Tokqp6rnUxsQKHbc4j+HosTsqE5DNh2oWLA9n+pxaCibJSKUK190ocZ#vip_m")
-login(token)
 
 # 2. Parameters
 DASHBOARD_VALIDATE_ONLY = os.environ.get("DASHBOARD_VALIDATE_ONLY") == "1"
@@ -303,6 +303,21 @@ def next_estimated_twse_trading_day(date):
     return candidate
 
 
+schedule_now = datetime.now(TAIPEI)
+schedule_date = pd.Timestamp(schedule_now.date())
+revenue_deadline = is_revenue_deadline(schedule_date, next_estimated_twse_trading_day)
+deadline_slot = os.environ.get("REVENUE_DEADLINE_SLOT") == "1"
+if os.environ.get("REVENUE_SCHEDULE_CHECK") == "1":
+    should_run = scheduled_slot_allowed(schedule_date, schedule_now, revenue_deadline, deadline_slot)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        output.write(f"run_update={str(should_run).lower()}\n")
+    print(f"REVENUE_SCHEDULE_CHECK {schedule_now.isoformat()} deadline={revenue_deadline} run={should_run}")
+    raise SystemExit(0)
+
+if revenue_deadline and schedule_now.time() < DEADLINE_TIME:
+    SUPPRESS_NOTIFICATIONS = True
+
+
 def build_window_buy_quota(trading_dates, portfolio_size=PORTFOLIO_SIZE):
     """將每月 10-15 日間的實際交易日平均分配建倉檔數。"""
     dates = pd.DatetimeIndex(trading_dates).normalize().sort_values().unique()
@@ -350,6 +365,7 @@ COOLING_OFF_DAYS = 5
 # Weights
 weights = {"ret": 1.5, "turnover": 1.0, "inst": 1.0, "conc": 1.0}
 
+login(token)
 print("正在抓取並對齊資料...")
 close_unadj = data.get("price:收盤價")
 open_unadj = data.get("price:開盤價")
@@ -449,8 +465,8 @@ name_mapper = name_mapper.reindex(common_cols).fillna("")
 trust = trust.reindex(columns=common_cols, fill_value=0)
 dealer = dealer.reindex(columns=common_cols, fill_value=0)
 foreign = foreign.reindex(columns=common_cols, fill_value=0) 
-rev_yoy = rev_yoy.reindex(columns=common_cols)
-rev_yoy = rev_yoy.reindex(close_adj.index, method='ffill')
+monthly_yoy = rev_yoy.reindex(columns=common_cols)
+rev_yoy = monthly_yoy.reindex(close_adj.index, method='ffill')
 
 inst_total = (trust + dealer).reindex(close_adj.index)
 inst_buy_yday = inst_total.shift(2)
@@ -494,6 +510,13 @@ selected_stocks_signal = {}
 computed_signal_dates = set()
 cache_loaded = False
 valid_index = close_adj.index.intersection(inst_buy_yday.index)
+if deadline_slot and (valid_index.empty or valid_index[-1] != schedule_date):
+    raise SystemExit("月營收截止日需當日行情，尚未更新")
+deadline_signal_date = (
+    schedule_date
+    if revenue_deadline and schedule_now.time() >= DEADLINE_TIME and schedule_date == valid_index[-1]
+    else None
+)
 benchmark, benchmark_info = complete_market_benchmark(
     benchmark, valid_index[-1], close_adj.index)
 benchmark_ma200 = benchmark.rolling(200).mean()
@@ -505,6 +528,7 @@ benchmark_ma200.loc[new_gate_dates] = aligned_benchmark_ma200.loc[new_gate_dates
 if not benchmark_info["verified"] and valid_index[-1] >= SIGNAL_SYNC_START_DATE:
     benchmark_ma200.loc[valid_index[-1]] = np.nan
 website_state = _read_website_state()
+deadline_rankings = website_state.get("revenue_deadline_rankings", {})
 current_input_fingerprint = _signal_input_fingerprint(valid_index[-1])
 cached_data = {}
 frozen_signals = {}
@@ -549,6 +573,15 @@ current_theme_matrix = pd.DataFrame(0, index=common_cols, columns=all_themes)
 theme_update_idx = 0
 theme_raw_records = theme_raw[['key_date', 'stock_id', 'theme_list']].to_dict('records')
 new_signals_calculated = False
+deadline_audit = None
+for saved_date, snapshot in deadline_rankings.items():
+    date = pd.Timestamp(saved_date)
+    if SIGNAL_SYNC_START_DATE <= date < valid_index[-1] and date in valid_index:
+        selected_stocks_signal[date] = snapshot["ranking"]
+        computed_signal_dates.add(date)
+if deadline_signal_date is not None:
+    selected_stocks_signal.pop(deadline_signal_date, None)
+    computed_signal_dates.discard(deadline_signal_date)
 
 for date in valid_index[valid_index >= '2011-12-01']:
     
@@ -614,6 +647,14 @@ for date in valid_index[valid_index >= '2011-12-01']:
     # 4. 選出候選股票
     candidates = current_theme_matrix[strong_themes].sum(axis=1)
     stocks_in_groups = candidates[candidates > 0].index.tolist()
+
+    if date == deadline_signal_date:
+        yoy, deadline_audit = supplement_revenue(
+            monthly_yoy.reindex([date]).iloc[0], date, stocks_in_groups
+        )
+        print("REVENUE_DEADLINE", json.dumps(deadline_audit, ensure_ascii=False))
+    else:
+        yoy = rev_yoy.loc[date, stocks_in_groups]
     
     try:
         df = pd.DataFrame({
@@ -622,7 +663,7 @@ for date in valid_index[valid_index >= '2011-12-01']:
             "turnover_ma5": turnover_ma5.loc[date, stocks_in_groups],  # 新增：5日均量
             "inst": inst_buy_yday.loc[date, stocks_in_groups],
             "conc": inst_concentration.loc[date, stocks_in_groups],
-            "yoy": rev_yoy.loc[date, stocks_in_groups]
+            "yoy": yoy
         }).dropna()
     except: continue
     
@@ -659,6 +700,12 @@ for date in valid_index[valid_index >= '2011-12-01']:
 # Store only public signal/benchmark state; validation never writes files.
 save_data = {d.strftime("%Y-%m-%d"): stocks for d, stocks in selected_stocks_signal.items()}
 website_state.update(schema_version=1)
+if deadline_audit is not None:
+    deadline_rankings[deadline_signal_date.strftime("%Y-%m-%d")] = {
+        "ranking": selected_stocks_signal.get(deadline_signal_date, []),
+        **deadline_audit,
+    }
+    website_state["revenue_deadline_rankings"] = deadline_rankings
 website_state["signals"] = {
     "rules_version": SIGNAL_RULES_VERSION,
     "last_data_date": pd.Timestamp(valid_index[-1]).strftime("%Y-%m-%d"),
