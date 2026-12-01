@@ -4835,7 +4835,7 @@
     ],
     "frozen_before": "2026-11-11",
     "frozen_history_sha256": "86c0c879a60d08749f4e57b510128fada68ddee758bc4713443023fe6dfa18c5",
-    "input_fingerprint": "100cd79f75e60dd1ae2f898bde0b66bdbd53c77bab16ceea8f170eb56a7ef5c1",
+    "input_fingerprint": "2919cee778f89048649799fbcee71897a7b44b84606756d04b8b6183cb7c15d9",
     "last_data_date": "2026-11-30",
     "rules_version": "strategy03b_current_rules_legacy_fill_v1"
   }
