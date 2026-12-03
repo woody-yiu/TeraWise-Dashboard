@@ -1,18 +1,17 @@
 {
   "benchmark": {
-    "close": null,
-    "data_date": "2026-11-30",
-    "ma200": null,
+    "close": 41252.01,
+    "data_date": "2026-12-02",
+    "ma200": 41831.147000000004,
     "overlap_verified": 0,
     "period": 200,
-    "reason": "ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))",
-    "signal_date": "2026-12-01",
+    "signal_date": "2026-12-02",
     "source": "FinLab",
-    "verified": false
+    "verified": true
   },
   "schema_version": 1,
   "signals": {
-    "cache_sha256": "a8d0879764d4fd584c7d25cb4ac9a2bb3e8e0796db37dc61e14c4a43ebf0b1c1",
+    "cache_sha256": "398c6a6b3026f62164893113cffd9fad5422c4b1ece2f0c666540586e3fe74fb",
     "computed_dates": [
       "2007-04-23",
       "2007-04-24",
@@ -4833,12 +4832,13 @@
       "2026-11-26",
       "2026-11-27",
       "2026-11-30",
-      "2026-12-01"
+      "2026-12-01",
+      "2026-12-02"
     ],
     "frozen_before": "2026-11-11",
     "frozen_history_sha256": "86c0c879a60d08749f4e57b510128fada68ddee758bc4713443023fe6dfa18c5",
-    "input_fingerprint": "17d77ab534ef3b6f77c3983d2967ee5ff44db737c28688f54ea6bf17b0c65ce8",
-    "last_data_date": "2026-12-01",
+    "input_fingerprint": "0b322532fc67a80685207e6bf0079842db317302e57c4520d52879f38789fe00",
+    "last_data_date": "2026-12-02",
     "rules_version": "strategy03b_current_rules_legacy_fill_v1"
   }
 }
