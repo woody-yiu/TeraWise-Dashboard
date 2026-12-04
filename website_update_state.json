@@ -3,16 +3,15 @@
     "close": 40963.46,
     "data_date": "2026-12-04",
     "ma200": 41927.082800000004,
-    "overlap_verified": 3,
+    "overlap_verified": 0,
     "period": 200,
     "signal_date": "2026-12-04",
-    "source": "TWSE官方備援＋FinLab歷史",
-    "source_url": "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST",
+    "source": "FinLab",
     "verified": true
   },
   "schema_version": 1,
   "signals": {
-    "cache_sha256": "703a07f8fc7e531da14d2db4036a046e9802c3e8971137983627c5b82b00d25d",
+    "cache_sha256": "c4944376efb1ebe2deb7df6838ddecec47c6e83ae702a5266fa0c716524e921f",
     "computed_dates": [
       "2007-04-23",
       "2007-04-24",
@@ -4840,7 +4839,7 @@
     ],
     "frozen_before": "2026-11-11",
     "frozen_history_sha256": "86c0c879a60d08749f4e57b510128fada68ddee758bc4713443023fe6dfa18c5",
-    "input_fingerprint": "c7b55bbbe836f8bec76b50accba5d82d065e675c6f037c2a5eaedc8d5b79be58",
+    "input_fingerprint": "406069e95f17add64d647fa1e73480ec58b15defc3d5afa674c91b79ca642fb3",
     "last_data_date": "2026-12-04",
     "rules_version": "strategy03b_current_rules_legacy_fill_v1"
   }
