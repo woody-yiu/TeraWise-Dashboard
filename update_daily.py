@@ -20,7 +20,9 @@ from new_noble_notification import build_plan, format_plan, load_positions, sync
 from revenue_deadline import DEADLINE_TIME, TAIPEI, is_revenue_deadline, scheduled_slot_allowed, supplement_revenue
 
 # Explicit strategy semantics and a shared, public-only cache state.
-SIGNAL_RULES_VERSION = "strategy03b_current_rules_legacy_fill_v1"
+SIGNAL_RULES_VERSION = "strategy03b_liq20_20261211_v2"
+LIQUIDITY_20D_START = pd.Timestamp("2026-12-11")
+LIQUIDITY_DAYS = 20
 SIGNAL_SYNC_START_DATE = pd.Timestamp("2026-11-11")
 WEBSITE_STATE_FILE = Path(__file__).with_name("website_update_state.json")
 TWSE_TAIEX_HISTORY_URL = "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST"
@@ -54,10 +56,10 @@ def _signal_cache_hash(payload):
 def _signal_input_fingerprint(end_date):
     digest = hashlib.sha256()
     settings = {
-        "rules_version": SIGNAL_RULES_VERSION, "frozen_before": SIGNAL_SYNC_START_DATE.strftime("%Y-%m-%d"),
+        "rules_version": SIGNAL_RULES_VERSION, "frozen_before": LIQUIDITY_20D_START.strftime("%Y-%m-%d"),
         "pandas": pd.__version__,
         "numpy": np.__version__, "finlab": package_metadata.version("finlab"),
-        "weights": weights, "n_days": N_DAYS, "min_liq_pct": MIN_LIQ_PCT,
+        "weights": weights, "n_days": N_DAYS, "min_liq_pct": MIN_LIQ_PCT, "liquidity_days": LIQUIDITY_DAYS,
         "min_turnover": MIN_TURNOVER_TWD, "top_groups": TOP_GROUPS,
         "top_stocks": TOP_STOCKS, "ma_period": 120, "ma_min_periods": 90,
         "common_cols": common_cols.tolist(), "all_themes": list(all_themes),
@@ -65,7 +67,7 @@ def _signal_input_fingerprint(end_date):
     digest.update(json.dumps(settings, ensure_ascii=False, sort_keys=True).encode("utf-8"))
     digest.update(pd.util.hash_pandas_object(
         theme_raw[["key_date", "stock_id", "category"]], index=True).values.tobytes())
-    for frame in (ret, turnover, turnover_ma5, inst_buy_yday,
+    for frame in (ret, turnover, liquidity_turnover, inst_buy_yday,
                   inst_concentration, rev_yoy, ma200):
         digest.update(pd.util.hash_pandas_object(
             frame.loc[:pd.Timestamp(end_date)], index=True).values.tobytes())
@@ -498,7 +500,10 @@ ret = ret_unadj.copy()
 ret.loc[ret.index >= '2026-06-10'] = ret_adj.loc[ret_adj.index >= '2026-06-10']
 
 turnover = close_unadj * volume
-turnover_ma5 = turnover.rolling(5).mean()  # 5日均量成交額（新版流動性濾網用）
+# 以訊號日切換；首個 20 日均額包含切換日前的 19 個交易日。
+liquidity_turnover = turnover.rolling(5).mean()
+new_liquidity_dates = turnover.index >= LIQUIDITY_20D_START
+liquidity_turnover.loc[new_liquidity_dates] = turnover.rolling(LIQUIDITY_DAYS, min_periods=LIQUIDITY_DAYS).mean().loc[new_liquidity_dates]
 
 # 新版流動性濾網切換日期 (此日期之前沿用舊版邏輯，此日期起套用新版)
 LIQ_UPGRADE_DATE = pd.Timestamp('2026-07-09')
@@ -540,8 +545,13 @@ if os.path.exists(SIGNAL_CACHE_FILE):
         if not isinstance(cached_data, dict) or any(not isinstance(v, list) for v in cached_data.values()):
             raise ValueError("Invalid existing historical signal format")
         parsed_cache = {pd.Timestamp(d): stocks for d, stocks in cached_data.items()}
-        frozen_signals = {d: stocks for d, stocks in parsed_cache.items() if d < SIGNAL_SYNC_START_DATE}
-        frozen_dates = {d for d in valid_index if d < SIGNAL_SYNC_START_DATE}
+        frozen_signals = {d: stocks for d, stocks in parsed_cache.items() if d < LIQUIDITY_20D_START}
+        frozen_dates = {d for d in valid_index if d < SIGNAL_SYNC_START_DATE} | set(frozen_signals)
+        # 已發布的空名單也要凍結；舊本機快取未涵蓋的日期仍可按當時規則補算。
+        published = website_state.get("signals", {})
+        if published.get("cache_sha256") == _signal_cache_hash(cached_data):
+            frozen_dates.update(pd.Timestamp(d) for d in published.get("computed_dates", [])
+                                if pd.Timestamp(d) < LIQUIDITY_20D_START)
     except Exception as error:
         raise RuntimeError("Existing historical cache cannot be read; refusing to rewrite history") from error
 selected_stocks_signal = dict(frozen_signals)
@@ -551,16 +561,16 @@ if cached_data and not FORCE_RECALCULATE:
         metadata = website_state.get("signals", {})
         cache_end = pd.Timestamp(metadata["last_data_date"])
         if (metadata.get("rules_version") == SIGNAL_RULES_VERSION
-                and metadata.get("frozen_before") == SIGNAL_SYNC_START_DATE.strftime("%Y-%m-%d")
+                and metadata.get("frozen_before") == LIQUIDITY_20D_START.strftime("%Y-%m-%d")
                 and cache_end <= valid_index[-1]
                 and metadata.get("cache_sha256") == _signal_cache_hash(cached_data)
                 and metadata.get("input_fingerprint") == (
                     current_input_fingerprint if cache_end == valid_index[-1]
                     else _signal_input_fingerprint(cache_end))):
             selected_stocks_signal.update({d: stocks for d, stocks in parsed_cache.items()
-                                           if SIGNAL_SYNC_START_DATE <= d <= cache_end})
+                                           if LIQUIDITY_20D_START <= d <= cache_end})
             computed_signal_dates.update(pd.Timestamp(d) for d in metadata["computed_dates"]
-                                         if SIGNAL_SYNC_START_DATE <= pd.Timestamp(d) <= cache_end)
+                                         if LIQUIDITY_20D_START <= pd.Timestamp(d) <= cache_end)
             cache_loaded = True
             print("SIGNAL_CACHE_VERIFIED", cache_end.strftime("%Y-%m-%d"))
         else:
@@ -576,10 +586,11 @@ new_signals_calculated = False
 deadline_audit = None
 for saved_date, snapshot in deadline_rankings.items():
     date = pd.Timestamp(saved_date)
-    if SIGNAL_SYNC_START_DATE <= date < valid_index[-1] and date in valid_index:
+    if (SIGNAL_SYNC_START_DATE <= date < valid_index[-1] and date in valid_index and date not in frozen_dates
+            and (date < LIQUIDITY_20D_START or snapshot.get("rules_version") == SIGNAL_RULES_VERSION)):
         selected_stocks_signal[date] = snapshot["ranking"]
         computed_signal_dates.add(date)
-if deadline_signal_date is not None:
+if deadline_signal_date is not None and deadline_signal_date not in frozen_dates:
     selected_stocks_signal.pop(deadline_signal_date, None)
     computed_signal_dates.discard(deadline_signal_date)
 
@@ -660,7 +671,7 @@ for date in valid_index[valid_index >= '2011-12-01']:
         df = pd.DataFrame({
             "ret": ret.loc[date, stocks_in_groups],
             "turnover": turnover.loc[date, stocks_in_groups],
-            "turnover_ma5": turnover_ma5.loc[date, stocks_in_groups],  # 新增：5日均量
+            "liquidity_turnover": liquidity_turnover.loc[date, stocks_in_groups],
             "inst": inst_buy_yday.loc[date, stocks_in_groups],
             "conc": inst_concentration.loc[date, stocks_in_groups],
             "yoy": yoy
@@ -671,10 +682,10 @@ for date in valid_index[valid_index >= '2011-12-01']:
 
     # ── 流動性濾網：7/9 前用舊版，7/9 起用新版 ──────────────────────────
     if date >= LIQ_UPGRADE_DATE:
-        # 新版：用 5 日均量做相對門檻（前 60%）+ 絕對門檻 2.5 億
-        liq_cut = df["turnover_ma5"].quantile(1 - MIN_LIQ_PCT)
-        df = df[(df["turnover_ma5"] >= liq_cut) &
-                (df["turnover_ma5"] >= MIN_TURNOVER_TWD) &
+        # 7/9 起用 5 日均額，12/11 起用 20 日均額；相對及絕對門檻一致。
+        liq_cut = df["liquidity_turnover"].quantile(1 - MIN_LIQ_PCT)
+        df = df[(df["liquidity_turnover"] >= liq_cut) &
+                (df["liquidity_turnover"] >= MIN_TURNOVER_TWD) &
                 (df["inst"] > 0) & (df["conc"] > 0) & (df["yoy"] > 0)]
     else:
         # 舊版：用單日成交額做相對門檻（前 60%）
@@ -703,13 +714,14 @@ website_state.update(schema_version=1)
 if deadline_audit is not None:
     deadline_rankings[deadline_signal_date.strftime("%Y-%m-%d")] = {
         "ranking": selected_stocks_signal.get(deadline_signal_date, []),
+        "rules_version": SIGNAL_RULES_VERSION,
         **deadline_audit,
     }
     website_state["revenue_deadline_rankings"] = deadline_rankings
 website_state["signals"] = {
     "rules_version": SIGNAL_RULES_VERSION,
     "last_data_date": pd.Timestamp(valid_index[-1]).strftime("%Y-%m-%d"),
-    "frozen_before": SIGNAL_SYNC_START_DATE.strftime("%Y-%m-%d"),
+    "frozen_before": LIQUIDITY_20D_START.strftime("%Y-%m-%d"),
     "frozen_history_sha256": _signal_cache_hash({d.strftime("%Y-%m-%d"): stocks for d, stocks in frozen_signals.items()}),
     "input_fingerprint": current_input_fingerprint,
     "cache_sha256": _signal_cache_hash(save_data),
