@@ -41,7 +41,7 @@
   },
   "schema_version": 1,
   "signals": {
-    "cache_sha256": "f57ba0bf8c22eed5c0fa2921cea4ba092f27e08f18149360d205dd4f5f614a40",
+    "cache_sha256": "d8985b73e61bbba32335ffc33a72ac238b75fd4f86474dbec1a5be07f5a4b099",
     "computed_dates": [
       "2007-04-23",
       "2007-04-24",
@@ -4872,10 +4872,10 @@
       "2026-12-10",
       "2026-12-11"
     ],
-    "frozen_before": "2026-11-11",
-    "frozen_history_sha256": "86c0c879a60d08749f4e57b510128fada68ddee758bc4713443023fe6dfa18c5",
-    "input_fingerprint": "fb71bbcf388b32de0f1da17e4e1b4a98ccb62da3bc37583374a2497c92bb3b35",
+    "frozen_before": "2026-12-11",
+    "frozen_history_sha256": "d750fef7e3f38bab30fb92e9a9470d41550b7d5b4c07d6d863501854ba58cadd",
+    "input_fingerprint": "3e5385bbd564b0fa579728a6d3e1f04e9b04382862afbda0ad3c11c2d336a74b",
     "last_data_date": "2026-12-11",
-    "rules_version": "strategy03b_current_rules_legacy_fill_v1"
+    "rules_version": "strategy03b_liq20_20261211_v2"
   }
 }
