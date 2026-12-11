@@ -152,7 +152,9 @@ jobs:
           if not history:
               raise SystemExit("Dashboard publication failed: price history missing")
           signal_date = history[-1]["date"]
-          if payload["summary"].get("signal_rules_version") != "strategy03b_current_rules_legacy_fill_v1":
+          with open("website_update_state.json", encoding="utf-8") as handle:
+              expected_rules = json.load(handle)["signals"]["rules_version"]
+          if not expected_rules or payload["summary"].get("signal_rules_version") != expected_rules:
               raise SystemExit("Dashboard rules version mismatch")
           if payload["summary"].get("data_date") != signal_date:
               raise SystemExit("Dashboard signal date mismatch")
