@@ -3,11 +3,10 @@
     "close": 36814.39,
     "data_date": "2026-12-11",
     "ma200": 42081.279299999995,
-    "overlap_verified": 8,
+    "overlap_verified": 0,
     "period": 200,
     "signal_date": "2026-12-11",
-    "source": "TWSE官方備援＋FinLab歷史",
-    "source_url": "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST",
+    "source": "FinLab",
     "verified": true
   },
   "revenue_deadline_rankings": {
