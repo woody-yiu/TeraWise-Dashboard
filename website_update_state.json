@@ -3,11 +3,10 @@
     "close": 39075.91,
     "data_date": "2026-12-30",
     "ma200": 42324.3375,
-    "overlap_verified": 20,
+    "overlap_verified": 0,
     "period": 200,
     "signal_date": "2026-12-30",
-    "source": "TWSE官方備援＋FinLab歷史",
-    "source_url": "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST",
+    "source": "FinLab",
     "verified": true
   },
   "revenue_deadline_rankings": {
@@ -4886,7 +4885,7 @@
     ],
     "frozen_before": "2026-12-11",
     "frozen_history_sha256": "d750fef7e3f38bab30fb92e9a9470d41550b7d5b4c07d6d863501854ba58cadd",
-    "input_fingerprint": "0e6df8ddcab59df067ec6509effbae1e4ff099f2763d945d4bc2efb1a418eb00",
+    "input_fingerprint": "07b4dd7dc3a3b4ccd96fa5185c9ba9f5b0fcfd5ead487f688dbe61ac07d4c639",
     "last_data_date": "2026-12-30",
     "rules_version": "strategy03b_liq20_20261211_v2"
   }
