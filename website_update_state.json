@@ -1,14 +1,14 @@
 {
   "benchmark": {
-    "close": null,
-    "data_date": "2026-12-29",
-    "ma200": null,
-    "overlap_verified": 0,
+    "close": 39075.91,
+    "data_date": "2026-12-30",
+    "ma200": 42324.3375,
+    "overlap_verified": 20,
     "period": 200,
-    "reason": "ConnectionError: HTTPSConnectionPool(host='www.twse.com.tw', port=443): Max retries exceeded with url: /rwd/zh/TAIEX/MI_5MINS_HIST?date=20261201&response=json (Caused by NameResolutionError(\"HTTPSConnection(host='www.twse.com.tw', port=443): Failed to resolve 'www.twse.com.tw' ([Errno -2] Name or service not known)\"))",
     "signal_date": "2026-12-30",
-    "source": "FinLab",
-    "verified": false
+    "source": "TWSE官方備援＋FinLab歷史",
+    "source_url": "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST",
+    "verified": true
   },
   "revenue_deadline_rankings": {
     "2026-12-10": {
