@@ -1,13 +1,14 @@
 {
   "benchmark": {
-    "close": 38774.44,
+    "close": null,
     "data_date": "2026-12-29",
-    "ma200": 42292.8173,
+    "ma200": null,
     "overlap_verified": 0,
     "period": 200,
-    "signal_date": "2026-12-29",
+    "reason": "ConnectionError: HTTPSConnectionPool(host='www.twse.com.tw', port=443): Max retries exceeded with url: /rwd/zh/TAIEX/MI_5MINS_HIST?date=20261201&response=json (Caused by NameResolutionError(\"HTTPSConnection(host='www.twse.com.tw', port=443): Failed to resolve 'www.twse.com.tw' ([Errno -2] Name or service not known)\"))",
+    "signal_date": "2026-12-30",
     "source": "FinLab",
-    "verified": true
+    "verified": false
   },
   "revenue_deadline_rankings": {
     "2026-12-10": {
@@ -40,7 +41,7 @@
   },
   "schema_version": 1,
   "signals": {
-    "cache_sha256": "9c9580eec2f81ad505d4ab699687b987827631b6558c1189457846cafcbd956e",
+    "cache_sha256": "dfec5d4efab3cd20859991542d721d8f26e54caccd0e9dfab62e208a36b63bc4",
     "computed_dates": [
       "2007-04-23",
       "2007-04-24",
@@ -4880,12 +4881,13 @@
       "2026-12-23",
       "2026-12-24",
       "2026-12-28",
-      "2026-12-29"
+      "2026-12-29",
+      "2026-12-30"
     ],
     "frozen_before": "2026-12-11",
     "frozen_history_sha256": "d750fef7e3f38bab30fb92e9a9470d41550b7d5b4c07d6d863501854ba58cadd",
-    "input_fingerprint": "6f4117c7a124187e01a189ddd06b725c96144b4999a616222de8e1fcacac3258",
-    "last_data_date": "2026-12-29",
+    "input_fingerprint": "0e6df8ddcab59df067ec6509effbae1e4ff099f2763d945d4bc2efb1a418eb00",
+    "last_data_date": "2026-12-30",
     "rules_version": "strategy03b_liq20_20261211_v2"
   }
 }
