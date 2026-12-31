@@ -1,12 +1,13 @@
 {
   "benchmark": {
-    "close": 39075.91,
-    "data_date": "2026-12-30",
-    "ma200": 42324.3375,
-    "overlap_verified": 0,
+    "close": 38835.27,
+    "data_date": "2026-12-31",
+    "ma200": 42347.9429,
+    "overlap_verified": 21,
     "period": 200,
-    "signal_date": "2026-12-30",
-    "source": "FinLab",
+    "signal_date": "2026-12-31",
+    "source": "TWSE官方備援＋FinLab歷史",
+    "source_url": "https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST",
     "verified": true
   },
   "revenue_deadline_rankings": {
@@ -40,7 +41,7 @@
   },
   "schema_version": 1,
   "signals": {
-    "cache_sha256": "dfec5d4efab3cd20859991542d721d8f26e54caccd0e9dfab62e208a36b63bc4",
+    "cache_sha256": "27b6956907f71e011f0b18f9eca77c6a34e16c92a7e988192577e18e394a990c",
     "computed_dates": [
       "2007-04-23",
       "2007-04-24",
@@ -4881,12 +4882,13 @@
       "2026-12-24",
       "2026-12-28",
       "2026-12-29",
-      "2026-12-30"
+      "2026-12-30",
+      "2026-12-31"
     ],
     "frozen_before": "2026-12-11",
     "frozen_history_sha256": "d750fef7e3f38bab30fb92e9a9470d41550b7d5b4c07d6d863501854ba58cadd",
-    "input_fingerprint": "07b4dd7dc3a3b4ccd96fa5185c9ba9f5b0fcfd5ead487f688dbe61ac07d4c639",
-    "last_data_date": "2026-12-30",
+    "input_fingerprint": "3037660f7e19141b124cf84d08b671a3c5eb5b4d04d7fbf4d8d99095df9585bb",
+    "last_data_date": "2026-12-31",
     "rules_version": "strategy03b_liq20_20261211_v2"
   }
 }
